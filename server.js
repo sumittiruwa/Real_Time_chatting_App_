@@ -1,32 +1,59 @@
-const io = require("socket.io")(3000);
+const express = require('express');
+const http = require('http');
+const { Server } = require('socket.io');
+const app = express();
+const server = http.createServer(app);
+const io = new Server(server);
 
-let onlineUsers = {}; // userId -> socket.id
+const mysql = require('mysql2');
 
-io.on("connection", socket => {
-    console.log("User connected");
+// MySQL connection
+const db = mysql.createConnection({
+    host: 'localhost',
+    user: 'root',
+    password: '',
+    database: 'chat_db' // your DB
+});
 
-    // Track user
-    socket.on("user_connected", (data) => {
-        onlineUsers[data.userId] = socket.id;
+db.connect(err => {
+    if(err) console.log(err);
+    else console.log("MySQL connected");
+});
+
+const users = {};
+
+io.on('connection', socket => {
+    console.log('New client connected:', socket.id);
+
+    socket.on('user_connected', data => {
+        users[data.userId] = socket.id;
+        console.log('User connected:', data.userId);
     });
 
-    // Receive message
-    socket.on("send_message", (data) => {
-        // Send only to receiver
-        const receiverSocket = onlineUsers[data.receiverId];
+    socket.on('send_message', data => {
+        // Save message in DB
+        const query = "INSERT INTO messages (sender_id, receiver_id, message) VALUES (?, ?, ?)";
+        db.query(query, [data.senderId, data.receiverId, data.message], (err, res) => {
+            if(err) console.log(err);
+        });
+
+        // Send to receiver if online
+        const receiverSocket = users[data.receiverId];
         if(receiverSocket){
-            io.to(receiverSocket).emit("receive_message", data);
+            io.to(receiverSocket).emit('receive_message', data);
         }
     });
 
-    socket.on("disconnect", () => {
-        // Remove user from online list
-        for(let id in onlineUsers){
-            if(onlineUsers[id] === socket.id){
-                delete onlineUsers[id];
-                break;
+    socket.on('disconnect', () => {
+        for(let userId in users){
+            if(users[userId] === socket.id){
+                delete users[userId];
+                console.log('User disconnected:', userId);
             }
         }
-        console.log("User disconnected");
     });
+});
+
+server.listen(3000, () => {
+    console.log('Server running on port 3000');
 });

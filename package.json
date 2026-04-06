@@ -4,13 +4,23 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node server.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
     "express": "^5.2.1",
+    "mysql2": "^3.20.0",
     "socket.io": "^4.8.3"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sumittiruwa/Real_Time_chatting_App_.git"
+  },
+  "bugs": {
+    "url": "https://github.com/sumittiruwa/Real_Time_chatting_App_/issues"
+  },
+  "homepage": "https://github.com/sumittiruwa/Real_Time_chatting_App_#readme"
 }
